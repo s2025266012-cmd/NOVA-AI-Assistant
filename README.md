@@ -3,7 +3,16 @@
 **NOVA** is an enterprise-grade, multi-tenant AI Business Operations Assistant built on **n8n**, **Google Gemini**, **Pinecone Vector RAG**, and a custom branded **HTML/CSS/JS Workspace Portal**. It automates CRM lead management, knowledge base retrieval, task tracking, event-driven lead intake, and human-in-the-loop client communications with complete tenant data isolation and audit logging.
 
 ---
+## System Preview & Architecture
 
+### 1. Executive Multi-Tenant Portal
+![NOVA Executive Portal](assets/portal_ui.png)
+
+### 2. n8n AI Agent & Tool Orchestration Architecture
+![n8n Workflow Architecture](assets/workflow_architecture.png)
+
+### 3. Real-Time Enterprise Audit Trail (`Google Sheets`)
+![Audit Logs](assets/audit_logs.png)
 ## Core Architecture & Workflows
 
 The system is powered by **4 modular n8n workflows** connected to a custom frontend portal:
