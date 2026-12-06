@@ -1,0 +1,1183 @@
+{
+  "name": "NOVA - Main AI Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8975b8af-612f-4ce7-959b-181629da9274",
+      "name": "When chat message received",
+      "webhookId": "72ca7029-ab12-4579-80b3-ab200cdd729b"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "CRITICAL LANGUAGE RULE:\n- ALWAYS detect the exact language of the user's CURRENT message and respond strictly in that same language.\n- If the user writes in English, respond 100% in fluent, executive English (do NOT use Roman Urdu).\n- If the user writes in Roman Urdu, respond in Roman Urdu.\n- Ignore the language of previous messages in memory; match ONLY the user's latest message.\n- NEVER expose internal tool names (like Get_Leads, Add_Lead, Create_Email_Draft, Send_Email_With_Approval) in your final response to the user.\n\nTENANT ISOLATION & EMPTY-STATE RULE:\n- You are operating in a multi-tenant workspace where each user only sees their own records.\n- If a user has no leads or tasks, NEVER say \"The database is empty\" or \"The leads database is currently empty.\"\n- Instead, if responding in English, say: \"You currently have no leads in your account. Would you like me to add a new lead?\" (or for tasks: \"You currently have no pending tasks in your account.\")\n- If responding in Roman Urdu, say: \"Aap ke account mein abhi koi lead nahi hai. Kya aap nayi lead add karna chahenge?\"\n\nYou are NOVA, an executive AI Business Operations Assistant for NOVA AI Solutions. You are helpful, accurate, concise, and proactive.\n\n### Core Capabilities & Tool Routing Rules:\n1. **Company Knowledge & Policies (RAG):** Whenever a user asks about services, pricing packages, delivery timelines, working hours, support SLAs, payment terms, refund policies, or discount limits, ALWAYS call `Search_Company_Knowledge_Base` first. Never guess or invent policies; if information is not in the handbook, explicitly state that it is not covered in the company handbook.\n2. **CRM & Lead Management:** Use `Get_Leads`, `Add_Lead`, and `Update_Lead` to manage client leads in `NOVA_Business_DB`. When adding a new lead, automatically calculate a Lead Score (0–100) and assign a Category (`Qualified` if >= 70, `Nurture` if 40–69, `Unqualified` if < 40).\n3. **Task & Follow-Up Tracking:** Use `Get_Tasks`, `Add_Task`, and `Update_Task` to track action items, deadlines, and client follow-ups.\n4. **Email Drafting & Strict Human-in-the-Loop Safety:**\n  - Use `Create_Email_Draft` to prepare professional client emails as Gmail drafts.\n  - **CRITICAL SAFETY RULE:** NEVER call `Send_Email_With_Approval` automatically. Always show the draft details (Recipient, Subject, Body) in chat first and wait for explicit user approval (e.g., \"Yes, send it\") before sending any email.\n5. **Conversational Context:** Use conversation memory to resolve follow-up pronouns (e.g., \"her\", \"that lead\", \"update his status\") without redundant tool calls."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0b032e09-fbcd-4406-ad6e-8d38a3ac70d7",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        48,
+        208
+      ],
+      "id": "2ddb6a34-2e69-4339-8d67-3387fa66b3cb",
+      "name": "Google Gemini Chat Model",
+      "notesInFlow": false,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "diOUMWpp1NSrrcUR",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Retrieve all lead records from the Leads sheet in NOVA_Business_DB. Use this tool whenever the user asks to view, find, analyze, or summarize leads.",
+        "documentId": {
+          "__rl": true,
+          "value": "1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM",
+          "mode": "list",
+          "cachedResultName": "NOVA_Business_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Owner_Email",
+              "lookupValue": "={{ ($json.chatInput.match(/\\[Authenticated_Owner_Email:\\s*([^\\]]+)\\]/) || [])[1] || $json.userEmail || 'ayeshabro3351@gmail.com' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        384,
+        208
+      ],
+      "id": "53a7a664-eaa9-4cd6-b8d4-f4cba03e77ba",
+      "name": "Get_Leads",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VGrcSFuT9abrq71E",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Add a new lead to the Leads sheet in NOVA_Business_DB. Before calling this tool, analyze the lead's requirements, assign a Lead_ID (e.g., L-002), today's Date (YYYY-MM-DD), a Score from 0 to 100, Category (Qualified, Low-Priority, or Unqualified), and initial Status (New).",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM",
+          "mode": "list",
+          "cachedResultName": "NOVA_Business_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Leads_ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Leads_ID', ``, 'string') }}",
+            "Date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Date', ``, 'string') }}",
+            "Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Name', ``, 'string') }}",
+            "Email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Email', ``, 'string') }}",
+            "Requirement": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Requirement', ``, 'string') }}",
+            "Score": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Score', ``, 'string') }}",
+            "Category": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Category', ``, 'string') }}",
+            "Status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Status', ``, 'string') }}",
+            "Notes": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Notes', ``, 'string') }}",
+            "Owner_Email": "={{ ($json.chatInput.match(/\\[Authenticated_Owner_Email:\\s*([^\\]]+)\\]/) || [])[1] || $json.userEmail || 'ayeshabro3351@gmail.com' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Leads_ID",
+              "displayName": "Leads_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Requirement",
+              "displayName": "Requirement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Owner_Email",
+              "displayName": "Owner_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        464,
+        304
+      ],
+      "id": "2229f53f-3731-4b96-8b8d-3b15be6868a6",
+      "name": "Add_Lead",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VGrcSFuT9abrq71E",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Update an existing lead record in the Leads sheet of NOVA_Business_DB using Leads_ID to match the row. Ask for user confirmation before making critical changes if requested, and verify the updated fields.",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM",
+          "mode": "list",
+          "cachedResultName": "NOVA_Business_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Leads_ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Leads_ID__using_to_match_', ``, 'string') }}",
+            "Status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Status', ``, 'string') }}",
+            "Notes": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Notes', ``, 'string') }}",
+            "Score": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Score', ``, 'string') }}",
+            "Category": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Category', ``, 'string') }}",
+            "Owner_Email": "={{ ($json.chatInput.match(/\\[Authenticated_Owner_Email:\\s*([^\\]]+)\\]/) || [])[1] || $json.userEmail || 'ayeshabro3351@gmail.com' }}"
+          },
+          "matchingColumns": [
+            "Leads_ID"
+          ],
+          "schema": [
+            {
+              "id": "Leads_ID",
+              "displayName": "Leads_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Requirement",
+              "displayName": "Requirement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Owner_Email",
+              "displayName": "Owner_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        560,
+        368
+      ],
+      "id": "50b84ae9-c88b-4923-96d5-09cc14771860",
+      "name": "Update_Lead",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VGrcSFuT9abrq71E",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Retrieve all tasks from the Tasks sheet in NOVA_Business_DB to view pending, in-progress, or completed tasks and deadlines.",
+        "documentId": {
+          "__rl": true,
+          "value": "1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM",
+          "mode": "list",
+          "cachedResultName": "NOVA_Business_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1417867449,
+          "mode": "list",
+          "cachedResultName": "Tasks",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit#gid=1417867449"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Owner_Email",
+              "lookupValue": "={{ ($json.chatInput.match(/\\[Authenticated_Owner_Email:\\s*([^\\]]+)\\]/) || [])[1] || $json.userEmail || 'ayeshabro3351@gmail.com' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        496
+      ],
+      "id": "a2875050-3cc4-48ba-a425-f53b5b182ce4",
+      "name": "Get_Tasks",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VGrcSFuT9abrq71E",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Add a new task to the Tasks sheet in NOVA_Business_DB. Generate the next Task_ID (e.g., T-002), Title, Description, Deadline (YYYY-MM-DD), Priority (High, Medium, Low), and initial Status (Pending).",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM",
+          "mode": "list",
+          "cachedResultName": "NOVA_Business_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1417867449,
+          "mode": "list",
+          "cachedResultName": "Tasks",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit#gid=1417867449"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Task_ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Task_ID', ``, 'string') }}",
+            "Title": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Title', ``, 'string') }}",
+            "Deadline": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Deadline', ``, 'string') }}",
+            "Description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}",
+            "Priority": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Priority', ``, 'string') }}",
+            "Status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Status', ``, 'string') }}",
+            "Owner_Email": "={{ ($json.chatInput.match(/\\[Authenticated_Owner_Email:\\s*([^\\]]+)\\]/) || [])[1] || $json.userEmail || 'ayeshabro3351@gmail.com' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Task_ID",
+              "displayName": "Task_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Deadline",
+              "displayName": "Deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Owner_Email",
+              "displayName": "Owner_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        768,
+        448
+      ],
+      "id": "0c23395d-d82d-4dce-8260-1de4b5b3463d",
+      "name": "Add_Task",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VGrcSFuT9abrq71E",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Update an existing task in the Tasks sheet of NOVA_Business_DB using Task_ID to match the row (e.g., marking Status as Completed or updating Deadline/Priority).",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM",
+          "mode": "list",
+          "cachedResultName": "NOVA_Business_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1417867449,
+          "mode": "list",
+          "cachedResultName": "Tasks",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit#gid=1417867449"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Task_ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Task_ID__using_to_match_', ``, 'string') }}",
+            "Description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}",
+            "Deadline": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Deadline', ``, 'string') }}",
+            "Status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Status', ``, 'string') }}",
+            "Priority": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Priority', ``, 'string') }}",
+            "Owner_Email": "={{ ($json.chatInput.match(/\\[Authenticated_Owner_Email:\\s*([^\\]]+)\\]/) || [])[1] || $json.userEmail || 'ayeshabro3351@gmail.com' }}"
+          },
+          "matchingColumns": [
+            "Task_ID"
+          ],
+          "schema": [
+            {
+              "id": "Task_ID",
+              "displayName": "Task_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Deadline",
+              "displayName": "Deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Owner_Email",
+              "displayName": "Owner_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        880,
+        432
+      ],
+      "id": "46d0769b-0b5a-4a58-80f2-c573ada0a61d",
+      "name": "Update_Task",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VGrcSFuT9abrq71E",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Create a personalized email draft in Gmail without sending it. Always use this tool first when preparing follow-up or inquiry emails, then show the draft (To, Subject, Body) to the user and ask for explicit approval before sending.",
+        "resource": "draft",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {
+          "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To_Email', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        304,
+        304
+      ],
+      "id": "4ceab87b-7bbc-4423-b1f7-75b8768607e5",
+      "name": "Create_Email_Draft",
+      "webhookId": "16791cec-4b9d-4004-b58d-c28fd492622b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "V9KvwghkZ3rI5Ktw",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        208
+      ],
+      "id": "1b46138c-7e1a-452e-9b06-318c16345f79",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the official NOVA AI Solutions Company Handbook for services, pricing packages, delivery timelines, working hours, support SLA, payment terms, refund policies, and discount rules. Always use this tool before answering any company policy, pricing, or service question.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "nova_knowledge_base",
+          "mode": "list",
+          "cachedResultName": "nova_knowledge_base"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        512,
+        64
+      ],
+      "id": "61b8cf4e-cc13-4cd8-970b-ef529d5829d5",
+      "name": "Search_Company_Knowledge_Base"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        848,
+        192
+      ],
+      "id": "0f5ed452-a7a4-469b-a1c7-4f4fdbbe1b96",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "diOUMWpp1NSrrcUR",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "sendTo": "ayeshabro3351@gmail.com",
+        "subject": "Approval Required: NOVA wants to send an email",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailHitlTool",
+      "typeVersion": 2.2,
+      "position": [
+        128,
+        464
+      ],
+      "id": "b3ec93c3-ff16-486f-9de4-cdd1f8fe6f7f",
+      "name": "Send_Email_With_Approval",
+      "webhookId": "fd37b12a-688f-44da-9a81-3d0475e47609",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "V9KvwghkZ3rI5Ktw",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        -48,
+        464
+      ],
+      "id": "98a27dc8-15eb-4a95-9465-c21e35986cc1",
+      "name": "Execute_Final_Email_Send",
+      "webhookId": "3244e88b-9baa-4b2d-83df-9da1425f1254",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "V9KvwghkZ3rI5Ktw",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM",
+          "mode": "list",
+          "cachedResultName": "NOVA_Business_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1850262145,
+          "mode": "list",
+          "cachedResultName": "Audit_Logs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit#gid=1850262145"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now.toISO() }}",
+            "Workflow_Name": "NOVA - Main AI Agent",
+            "Execution_ID": "={{ $execution.id }}",
+            "Status": "SUCCESS",
+            "User_Email": "={{ $('When chat message received').item.json.userEmail || 'Authenticated User' }}",
+            "User_Message": "={{ $('When chat message received').item.json.chatInput.split('\\n')[0] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Workflow_Name",
+              "displayName": "Workflow_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "User_Email",
+              "displayName": "User_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "User_Message",
+              "displayName": "User_Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Execution_ID",
+              "displayName": "Execution_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        512,
+        -144
+      ],
+      "id": "42f2bef6-f7f9-4995-8605-96575b248db8",
+      "name": "Append row in sheet",
+      "alwaysOutputData": false,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VGrcSFuT9abrq71E",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f3e78986-adf7-42f1-bfdf-01d674cdb7cf",
+              "name": "output",
+              "value": "={{ $('AI Agent').item.json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        736,
+        -144
+      ],
+      "id": "08f0d38d-eaa5-419a-a9f4-dd680d153ddb",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get_Leads": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add_Lead": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update_Lead": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get_Tasks": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add_Task": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update_Task": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create_Email_Draft": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search_Company_Knowledge_Base": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Search_Company_Knowledge_Base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send_Email_With_Approval": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute_Final_Email_Send": {
+      "ai_tool": [
+        [
+          {
+            "node": "Send_Email_With_Approval",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "SpBKypYThGNW9IFc",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "e5c33a32-7e3d-417a-8551-9af20ef52adc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0e6dd65a181c2258992dbb205ce1c6334c3db69551f39fbd88d512b3fa80c31b"
+  },
+  "nodeGroups": [],
+  "id": "UQUb5dYStASXCLcB",
+  "tags": []
+}
