@@ -1,0 +1,147 @@
+{
+  "name": "NOVA - Error Logger",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "599e96dc-096d-4b74-89db-75b309004a0a",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM",
+          "mode": "list",
+          "cachedResultName": "NOVA_Business_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1850262145,
+          "mode": "list",
+          "cachedResultName": "Audit_Logs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit#gid=1850262145"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now.toISO() }}",
+            "Workflow_Name": "={{ $json.workflow.name }}",
+            "Failed_Node": "={{ $json.execution.lastNodeExecuted }}",
+            "Error_Message": "={{ $json.execution.error.message }}",
+            "Execution_ID": "={{ $json.execution.id }}",
+            "Status": "Unresolved"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Workflow_Name",
+              "displayName": "Workflow_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Failed_Node",
+              "displayName": "Failed_Node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Error_Message",
+              "displayName": "Error_Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Execution_ID",
+              "displayName": "Execution_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "9a323434-4089-4c51-aef9-e89b48b55388",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "VGrcSFuT9abrq71E",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "59a590ef-6c41-426a-a241-89ddea83a5d1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0e6dd65a181c2258992dbb205ce1c6334c3db69551f39fbd88d512b3fa80c31b"
+  },
+  "nodeGroups": [],
+  "id": "SpBKypYThGNW9IFc",
+  "tags": []
+}

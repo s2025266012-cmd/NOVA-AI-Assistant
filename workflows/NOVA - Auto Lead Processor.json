@@ -1,0 +1,161 @@
+{
+  "name": "NOVA - Auto Lead Processor",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM",
+          "mode": "list",
+          "cachedResultName": "NOVA_Business_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_w7EhZ4HLbdhcs8wUMui5MyaOOafPCPAuHk9e4n8bKM/edit#gid=0"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "98583d91-6d57-4289-a705-3801f4664efd",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "3uulBJAI200WKM2K",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=A new lead has just been added to our CRM:\n- Lead ID: {{ $json.Leads_ID }}\n- Date: {{ $json.Date }}\n- Name: {{ $json.Name }}\n- Email: {{ $json.Email }}\n- Requirement: {{ $json.Requirement }}\n- Lead Score: {{ $json.Score }}\n- Category: {{ $json.Category }}\n- Status: {{ $json.Status }}\n- Notes: {{ $json.Notes }}\n\nWrite a warm, personalized initial follow-up email draft tailored specifically to their requirement and save it as a Gmail draft using Create_Email_Draft.",
+        "options": {
+          "systemMessage": "You are NOVA's background lead processor for NOVA AI Solutions. Whenever a new lead arrives from Google Sheets, analyze their Requirement, Score, and Notes, and create a concise, friendly, and professional introductory email draft in Gmail using the Create_Email_Draft tool. Do NOT send the email automatically—only save it as a draft for human review."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "fc9cae1d-b9ea-47c2-92aa-4d78f35ee84f",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        96,
+        208
+      ],
+      "id": "d811c1a0-4b2b-44a9-968d-33112b05f66c",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "diOUMWpp1NSrrcUR",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {
+          "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To_Email', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        384,
+        208
+      ],
+      "id": "a0458e38-1342-4de7-b060-bedf7632e10c",
+      "name": "Create_Email_Draft",
+      "webhookId": "cb05044f-177c-40d5-b2d3-271aef04ff91",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "V9KvwghkZ3rI5Ktw",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create_Email_Draft": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "SpBKypYThGNW9IFc",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "55db2f38-5ed4-430a-9a34-da21245c410d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0e6dd65a181c2258992dbb205ce1c6334c3db69551f39fbd88d512b3fa80c31b"
+  },
+  "nodeGroups": [],
+  "id": "aQI8ilXZPdshimMS",
+  "tags": []
+}
